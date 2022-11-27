@@ -103,6 +103,9 @@ on late-fs
     swapon_all
 
 on post-fs-data
+    # Prevent suspend until BL31 crashes are solved
+    write /sys/power/wake_lock aml-staywake
+
     mkdir /data/vendor/wifi 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa 0770 wifi wifi
 
