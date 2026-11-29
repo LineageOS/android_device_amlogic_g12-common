@@ -100,7 +100,6 @@ persist.sys.media.avsync=true
 persist.vendor.media.bootvideo=0050
 ro.vendor.media.dv.standalone.component=true
 ro.vendor.media.support.ffmpeg.adec=false
-ro.vendor.platform.has.tuner=0
 #ro.vendor.sdr2hdr.enable=true
 vendor.afbcd.enable=1
 
