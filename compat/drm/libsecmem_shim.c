@@ -88,6 +88,7 @@ static fn_tvp_mm_enable_t p_tvp_mm_enable = NULL;
 static fn_tvp_mm_disable_t p_tvp_mm_disable = NULL;
 
 static pthread_once_t g_syms_once = PTHREAD_ONCE_INIT;
+static int g_memcreate_unsupported = 0;
 
 static void resolve_secmem_syms(void) {
     void *secmem_dl = dlopen("libsecmem.so", RTLD_NOLOAD | RTLD_NOW);
@@ -422,13 +423,18 @@ uint32_t Secure_V2_UpdateFrameInfo(void *sess, uint32_t codec_type, uint32_t dma
                 if (p_Secure_V2_MemFree) {
                     p_Secure_V2_MemFree(sess, vdec_handle);
                 }
-            } else if (p_Secure_V2_MemCreate) {
+            } else if (p_Secure_V2_MemCreate && !g_memcreate_unsupported) {
                 uint32_t new_handle = 0;
                 uint32_t cr = p_Secure_V2_MemCreate(sess, &new_handle);
                 if (cr == 0 && (new_handle >> 20) == 0xe2e) {
                     block->unused = new_handle;
                 } else {
-                    ALOGW("Secure_V2_UpdateFrameInfo: Secure_V2_MemCreate failed (ret=0x%x, handle=0x%x)",
+                    /*
+                     * Some TAs (e.g. adt3 Android 13) can't create ring slots in
+                     * this session; keep using the kernel block handle instead.
+                     */
+                    g_memcreate_unsupported = 1;
+                    ALOGW("Secure_V2_UpdateFrameInfo: Secure_V2_MemCreate failed (ret=0x%x, handle=0x%x), using kernel handles",
                           cr, new_handle);
                 }
             }
