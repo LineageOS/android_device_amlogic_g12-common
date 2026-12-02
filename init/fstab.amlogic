@@ -1,9 +1,12 @@
 ## Dynamic partitions
 odm                   /odm                erofs     ro                                                               wait,avb,logical,first_stage_mount
 product               /product            ext4      ro,barrier=1                                                     wait,avb,logical,first_stage_mount
+product               /product            erofs     ro                                                               wait,avb,logical,first_stage_mount
 system                /system             ext4      ro,barrier=1                                                     wait,avb=vbmeta,logical,first_stage_mount
+system                /system             erofs     ro                                                               wait,avb=vbmeta,logical,first_stage_mount
 system_dlkm           /system_dlkm        erofs     ro                                                               wait,avb,logical,first_stage_mount
 system_ext            /system_ext         ext4      ro,barrier=1                                                     wait,avb,logical,first_stage_mount
+system_ext            /system_ext         erofs     ro                                                               wait,avb,logical,first_stage_mount
 vendor                /vendor             erofs     ro                                                               wait,avb,logical,first_stage_mount
 vendor_dlkm           /vendor_dlkm        erofs     ro                                                               wait,avb,logical,first_stage_mount
 
