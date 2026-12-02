@@ -2,9 +2,10 @@
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Installed as liboemcrypto.so and dlopens liboemcrypto_vendor.so, because
- * libwvhidl.so resolves _oecc* via dlsym() and a DT_NEEDED shim cannot
- * override symbols already defined in the stock library.
+ * Installed as liboemcrypto.so and linked against liboemcrypto_vendor.so via
+ * DT_NEEDED so dlsym() intercepts only _oecc48, _oecc1501, and _oecc93 while
+ * all other symbols resolve directly from liboemcrypto_vendor.so (preserving
+ * exact symbol presence/absence for both pre-v16 and v16+ libraries).
  */
 
 #define LOG_TAG "oemcrypto_shim"
@@ -58,13 +59,20 @@ typedef struct {
 
 static void *g_vendor_lib = NULL;
 static pthread_once_t g_once = PTHREAD_ONCE_INIT;
+/* Pre-v16 vendor OEMCrypto wants secmem handles, v16 resolves dmabuf fds itself. */
+static int g_translate_fd = 0;
 
 static void init_vendor_lib(void) {
-    g_vendor_lib = dlopen(VENDOR_OEMCRYPTO_PATH, RTLD_NOW | RTLD_LOCAL);
+    g_vendor_lib = dlopen("liboemcrypto_vendor.so", RTLD_NOLOAD | RTLD_NOW);
+    if (!g_vendor_lib) {
+        g_vendor_lib = dlopen(VENDOR_OEMCRYPTO_PATH, RTLD_NOW | RTLD_LOCAL);
+    }
     if (!g_vendor_lib) {
         ALOGE("Failed to dlopen %s: %s", VENDOR_OEMCRYPTO_PATH, dlerror());
     } else {
-        ALOGI("Loaded vendor OEMCrypto from %s", VENDOR_OEMCRYPTO_PATH);
+        g_translate_fd = dlsym(g_vendor_lib, "_oecc105") == NULL;
+        ALOGI("Loaded vendor OEMCrypto from %s (fd translation %s)", VENDOR_OEMCRYPTO_PATH,
+              g_translate_fd ? "on" : "off");
     }
 }
 
@@ -82,7 +90,8 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
         const shim_dest_buffer_desc_t *in_desc,
         shim_dest_buffer_desc_t *local_desc,
         shim_native_handle_t *local_nh) {
-    if (!in_desc || in_desc->type != OEMCrypto_BufferType_Secure || !in_desc->handle_or_addr) {
+    if (!g_translate_fd || !in_desc || in_desc->type != OEMCrypto_BufferType_Secure ||
+        !in_desc->handle_or_addr) {
         return in_desc;
     }
 
@@ -201,35 +210,3 @@ uint32_t _oecc93(uint32_t session, const void *data_addr, uint32_t data_len,
 
     return real_fn(session, data_addr, data_len, wrapped_out, subsample_flags);
 }
-
-/* Naked tail-calls preserve arbitrary args; extra 4B keeps 8B stack alignment. */
-#define DEFINE_OECC_FORWARD(sym)                                  \
-    void *__resolve_##sym(void) { return resolve_sym(#sym); }     \
-    __attribute__((naked)) void sym(void) {                       \
-        __asm__ volatile(                                         \
-            "push {r0-r3, lr}\n"                                  \
-            "sub sp, sp, #4\n"                                    \
-            "bl __resolve_" #sym "\n"                             \
-            "mov r12, r0\n"                                       \
-            "add sp, sp, #4\n"                                    \
-            "pop {r0-r3, lr}\n"                                   \
-            "bx r12\n"                                            \
-        );                                                        \
-    }
-
-#define OECC_FWD(n) DEFINE_OECC_FORWARD(_oecc##n)
-OECC_FWD(01) OECC_FWD(02) OECC_FWD(03) OECC_FWD(04) OECC_FWD(05) OECC_FWD(06) OECC_FWD(07)
-OECC_FWD(08) OECC_FWD(09) OECC_FWD(10) OECC_FWD(12) OECC_FWD(13) OECC_FWD(14) OECC_FWD(17)
-OECC_FWD(18) OECC_FWD(19) OECC_FWD(21) OECC_FWD(22) OECC_FWD(23) OECC_FWD(24) OECC_FWD(25)
-OECC_FWD(26) OECC_FWD(27) OECC_FWD(29) OECC_FWD(30) OECC_FWD(31) OECC_FWD(32) OECC_FWD(33)
-OECC_FWD(34) OECC_FWD(36) OECC_FWD(37) OECC_FWD(38) OECC_FWD(39) OECC_FWD(41) OECC_FWD(42)
-OECC_FWD(43) OECC_FWD(44) OECC_FWD(45) OECC_FWD(46) OECC_FWD(49) OECC_FWD(50) OECC_FWD(51)
-OECC_FWD(52) OECC_FWD(53) OECC_FWD(54) OECC_FWD(55) OECC_FWD(57) OECC_FWD(61) OECC_FWD(62)
-OECC_FWD(63) OECC_FWD(64) OECC_FWD(65) OECC_FWD(66) OECC_FWD(67) OECC_FWD(68) OECC_FWD(69)
-OECC_FWD(70) OECC_FWD(71) OECC_FWD(78) OECC_FWD(81) OECC_FWD(83) OECC_FWD(84) OECC_FWD(85)
-OECC_FWD(86) OECC_FWD(88) OECC_FWD(89) OECC_FWD(90) OECC_FWD(91) OECC_FWD(92)
-#undef OECC_FWD
-
-DEFINE_OECC_FORWARD(OEMCrypto_DecryptCENCExtendSupport)
-DEFINE_OECC_FORWARD(OEMCrypto_DecryptShareMemorySize)
-DEFINE_OECC_FORWARD(OEMCrypto_DeleteUsageTable)

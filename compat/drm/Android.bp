@@ -17,13 +17,24 @@ cc_library_shared {
 }
 
 cc_library_shared {
+    name: "liboemcrypto_vendor_stub",
+    stem: "liboemcrypto_vendor",
+    vendor: true,
+    compile_multilib: "32",
+    installable: false,
+    srcs: ["liboemcrypto_vendor_stub.c"],
+}
+
+cc_library_shared {
     name: "liboemcrypto_shim",
     stem: "liboemcrypto",
     vendor: true,
     compile_multilib: "32",
     srcs: ["liboemcrypto_shim.c"],
+    ldflags: ["-Wl,--no-as-needed"],
     shared_libs: [
         "libdl",
         "liblog",
+        "liboemcrypto_vendor_stub",
     ],
 }
