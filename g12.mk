@@ -64,6 +64,7 @@ PRODUCT_COPY_FILES += \
 ## GMS
 ifeq ($(WITH_GMS),true)
 GMS_MAKEFILE ?= gms_gtv.mk
+PRODUCT_IS_GTV_ALWAYSON ?= true
 endif
 
 ## Graphics
