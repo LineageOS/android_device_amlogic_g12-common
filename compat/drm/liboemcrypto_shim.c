@@ -58,13 +58,17 @@ typedef struct {
 
 static void *g_vendor_lib = NULL;
 static pthread_once_t g_once = PTHREAD_ONCE_INIT;
+/* Pre-v16 vendor OEMCrypto wants secmem handles, v16 resolves dmabuf fds itself. */
+static int g_translate_fd = 0;
 
 static void init_vendor_lib(void) {
     g_vendor_lib = dlopen(VENDOR_OEMCRYPTO_PATH, RTLD_NOW | RTLD_LOCAL);
     if (!g_vendor_lib) {
         ALOGE("Failed to dlopen %s: %s", VENDOR_OEMCRYPTO_PATH, dlerror());
     } else {
-        ALOGI("Loaded vendor OEMCrypto from %s", VENDOR_OEMCRYPTO_PATH);
+        g_translate_fd = dlsym(g_vendor_lib, "_oecc105") == NULL;
+        ALOGI("Loaded vendor OEMCrypto from %s (fd translation %s)", VENDOR_OEMCRYPTO_PATH,
+              g_translate_fd ? "on" : "off");
     }
 }
 
@@ -82,7 +86,8 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
         const shim_dest_buffer_desc_t *in_desc,
         shim_dest_buffer_desc_t *local_desc,
         shim_native_handle_t *local_nh) {
-    if (!in_desc || in_desc->type != OEMCrypto_BufferType_Secure || !in_desc->handle_or_addr) {
+    if (!g_translate_fd || !in_desc || in_desc->type != OEMCrypto_BufferType_Secure ||
+        !in_desc->handle_or_addr) {
         return in_desc;
     }
 
@@ -202,9 +207,17 @@ uint32_t _oecc93(uint32_t session, const void *data_addr, uint32_t data_len,
     return real_fn(session, data_addr, data_len, wrapped_out, subsample_flags);
 }
 
+/* OEMCrypto_ERROR_NOT_IMPLEMENTED, for symbols the vendor library lacks. */
+static uint32_t oecc_not_implemented(void) {
+    return 25;
+}
+
 /* Naked tail-calls preserve arbitrary args; extra 4B keeps 8B stack alignment. */
 #define DEFINE_OECC_FORWARD(sym)                                  \
-    void *__resolve_##sym(void) { return resolve_sym(#sym); }     \
+    void *__resolve_##sym(void) {                                 \
+        void *fn = resolve_sym(#sym);                             \
+        return fn ? fn : (void *)oecc_not_implemented;            \
+    }                                                             \
     __attribute__((naked)) void sym(void) {                       \
         __asm__ volatile(                                         \
             "push {r0-r3, lr}\n"                                  \
@@ -228,6 +241,10 @@ OECC_FWD(52) OECC_FWD(53) OECC_FWD(54) OECC_FWD(55) OECC_FWD(57) OECC_FWD(61) OE
 OECC_FWD(63) OECC_FWD(64) OECC_FWD(65) OECC_FWD(66) OECC_FWD(67) OECC_FWD(68) OECC_FWD(69)
 OECC_FWD(70) OECC_FWD(71) OECC_FWD(78) OECC_FWD(81) OECC_FWD(83) OECC_FWD(84) OECC_FWD(85)
 OECC_FWD(86) OECC_FWD(88) OECC_FWD(89) OECC_FWD(90) OECC_FWD(91) OECC_FWD(92)
+/* OEMCrypto v16 */
+OECC_FWD(94) OECC_FWD(95) OECC_FWD(96) OECC_FWD(97) OECC_FWD(98) OECC_FWD(99) OECC_FWD(101)
+OECC_FWD(102) OECC_FWD(103) OECC_FWD(104) OECC_FWD(105) OECC_FWD(107) OECC_FWD(108) OECC_FWD(109)
+OECC_FWD(110)
 #undef OECC_FWD
 
 DEFINE_OECC_FORWARD(OEMCrypto_DecryptCENCExtendSupport)

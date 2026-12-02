@@ -422,7 +422,11 @@ uint32_t Secure_V2_UpdateFrameInfo(void *sess, uint32_t codec_type, uint32_t dma
                 if (p_Secure_V2_MemFree) {
                     p_Secure_V2_MemFree(sess, vdec_handle);
                 }
-            } else if (p_Secure_V2_MemCreate) {
+            } else if (vdec_handle == 0 && p_Secure_V2_MemCreate) {
+                /*
+                 * A non-handle block->unused is the frame size stored by v16
+                 * OEMCrypto, which decrypts into kernel-managed handles.
+                 */
                 uint32_t new_handle = 0;
                 uint32_t cr = p_Secure_V2_MemCreate(sess, &new_handle);
                 if (cr == 0 && (new_handle >> 20) == 0xe2e) {
