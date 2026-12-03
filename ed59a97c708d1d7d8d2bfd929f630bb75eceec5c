@@ -16,6 +16,23 @@
       "message": "ah wait, it choked after a few minutes of playback.",
       "revId": "ed59a97c708d1d7d8d2bfd929f630bb75eceec5c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "11c8f345_760ef6a7",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 16185
+      },
+      "writtenOn": "2026-12-03T01:54:07Z",
+      "side": 1,
+      "message": "eh, after watching all of despicable me 4 in prime video at 4k, can\u0027t recreate the crash. Must\u0027ve been a network issue.",
+      "revId": "ed59a97c708d1d7d8d2bfd929f630bb75eceec5c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
