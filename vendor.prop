@@ -3,6 +3,7 @@ aaudio.mmap_policy=2
 aaudio.mixer_bursts=1
 audio.offload.video=true
 audio.offload.min.duration.secs=5
+ro.vendor.platform.is.forceddp=true
 
 ## Bluetooth
 bluetooth.core.gap.le.privacy.enabled=false
