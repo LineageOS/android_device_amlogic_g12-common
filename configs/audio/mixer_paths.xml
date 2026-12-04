@@ -1,5 +1,6 @@
 <mixer>
   <ctl name="Audio hdmi-out mute" value="0" />
+  <ctl name="PDM Gain" value="40" />
 
   <path name="hdmi">
     <ctl name="Audio hdmi-out mute" value="0" />
