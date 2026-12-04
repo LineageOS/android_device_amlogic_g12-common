@@ -158,10 +158,10 @@ service vendor.spk_unmute /vendor/bin/tinymix "SPK mute" 0
     oneshot
     disabled
 
-on property:init.svc.vendor.audio-hal=running && property:persist.debug.audio.use_internal_speaker=""
+on property:init.svc.vendor.audio-hal=running && property:persist.debug.audio.use_internal_speaker="false"
     start vendor.spk_mute
 
-on property:init.svc.vendor.audio-hal=running && property:persist.debug.audio.use_internal_speaker=true
+on property:init.svc.vendor.audio-hal=running && property:persist.debug.audio.use_internal_speaker=""
     start vendor.spk_unmute
 
 on property:sys.boot_completed=1
