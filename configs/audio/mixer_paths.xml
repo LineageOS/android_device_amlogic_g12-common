@@ -11,6 +11,11 @@
   </path>
 
   <path name="speaker">
+    <ctl name="SPK mute" value="0" />
+  </path>
+
+  <path name="speaker_off">
+    <ctl name="SPK mute" value="1" />
   </path>
 
   <path name="headphone">
