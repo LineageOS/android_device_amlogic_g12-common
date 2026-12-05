@@ -16,6 +16,23 @@
       "message": "Both modules installed to the same /odm/lib file, and Soong writes an install rule for every module, even overridden ones, so kati failed on the duplicate rule. OVERRIDES only drops a module from PRODUCT_PACKAGES; it doesn\u0027t remove that module\u0027s install rule.",
       "revId": "3e939520be96b6521120bcb8e9f0c7c918c9f27a",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bc1e32b9_cc69b921",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3917
+      },
+      "writtenOn": "2026-12-05T18:10:47Z",
+      "side": 1,
+      "message": "Not needed - bind mounting for nicepool for now",
+      "revId": "3e939520be96b6521120bcb8e9f0c7c918c9f27a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ],
   "submitRequirementResults": [
