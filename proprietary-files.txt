@@ -77,7 +77,7 @@ recovery/system/etc/vintf/manifest/android.hardware.fastboot-service.amlogic.xml
 ## Firmware video - from Dynalink/sti6130d350/sti6130d350:14/UKG3.240613.001/20250327:user/release-keys
 vendor/lib/firmware/video/h264_enc.bin|a8b5dc36034ad1c0a83d97bfe08811d38421882f
 
-## Firmware video - from ohm source
+## Firmware video - from ohm source tar
 vendor/lib/firmware/video/video_ucode.bin|0cd8a7899dab6b2b5fbedbfe63a3432e7083838d
 
 ## Graphics
@@ -159,7 +159,7 @@ vendor/lib/libmemtrack-amlogic.so
 vendor/bin/remotecfg
 vendor/etc/remote.txt
 
-## Remote Config - not in wade, from adt3-user 14 UTTC.241218.008.H1 13427172 release-keys
+## Remote Config - from adt3-user 13 TTT1.230205.001 9565391 release-keys
 vendor/etc/remote.cfg|cec83a55a11673c25a1a2d9f1f1112b2c5c2a999
 vendor/etc/remote.tab1|60df126e05d4213e84bc27ce79185f52c344ccd0
 vendor/etc/remote.tab2|2155724f1f2ee77f8c15962777fde1711cb5903a
