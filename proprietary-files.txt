@@ -220,6 +220,3 @@ vendor/etc/vintf/manifest/android.hardware.usb.gadget-service.xml
 
 ## Widevine DRM
 vendor/apex/com.google.android.widevine.nonupdatable.apex
-
-## Wi-Fi
-vendor/etc/wifi/p2p_supplicant.conf
