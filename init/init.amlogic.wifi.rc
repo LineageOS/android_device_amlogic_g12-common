@@ -26,7 +26,7 @@ on property:vendor.wifi_name=bcm
    setprop wifi.direct.interface p2p-dev-wlan0
 
 on property:vendor.wifi_name=rtl
-   setprop wifi.direct.interface ap0
+   setprop wifi.direct.interface p2p0
 
 on property:vendor.wifi_name=rtl8852bs
    setprop wifi.direct.interface p2p0
