@@ -38,6 +38,12 @@ struct secure_block_info {
     __u64 paddr_extend;
 };
 
+/*
+ * Shared between liboemcrypto_shim and libsecmem_shim: length of the codec header (CSD)
+ * in front of a frame, in an unused part of the secure_block_info page.
+ */
+#define CSD_LEN_OFFSET 0x800
+
 #define TA_SECMEM_V2_CMD_MEM_TO_PHY     0xff
 #define TA_SECMEM_V2_CMD_PARSE          0x117
 
@@ -304,7 +310,8 @@ uint32_t Secure_V2_PoolFlush(void *sess) {
 
 /*
  * codec_type: 0=H264/HEVC, 1=VP9, 2=AV1.
- * flags: 0x10 = add VP9/AV1 header, 0x04 = incomplete frame.
+ * flags: 0x10 = add VP9/AV1 header, 0x08 = add codec header (CSD, already done by
+ * liboemcrypto_shim, only the size is missing), 0x04 = incomplete frame, 0x02 = keep CSD.
  * pFrameSize is IN/OUT (used by caller for V4L2 bytes_used); never zero it.
  */
 uint32_t Secure_V2_UpdateFrameInfo(void *sess, uint32_t codec_type, uint32_t dmabuf_fd,
@@ -315,7 +322,7 @@ uint32_t Secure_V2_UpdateFrameInfo(void *sess, uint32_t codec_type, uint32_t dma
         return 0;
     }
 
-    size_t map_len = sizeof(struct secure_block_info);
+    size_t map_len = CSD_LEN_OFFSET + sizeof(uint32_t);
     struct secure_block_info *block = (struct secure_block_info *)mmap(
             NULL, map_len, PROT_READ | PROT_WRITE, MAP_SHARED, (int)dmabuf_fd, 0);
     if (block == MAP_FAILED) {
@@ -329,6 +336,10 @@ uint32_t Secure_V2_UpdateFrameInfo(void *sess, uint32_t codec_type, uint32_t dma
     uint32_t active_handle = ((vdec_handle >> 20) == 0xe2e) ? vdec_handle : kernel_handle;
     uint32_t paddr = block->paddr;
     uint32_t size = block->size;
+
+    uint32_t *csd_len = (uint32_t *)((uint8_t *)block + CSD_LEN_OFFSET);
+    if (pFrameSize) *pFrameSize += *csd_len;
+    *csd_len = 0;
 
     if (ver == SECURE_HEAP_USER_TA_VERSION && (active_handle >> 20) == 0xe2e) {
         uint32_t resolved_paddr = 0;
@@ -416,8 +427,9 @@ uint32_t Secure_V2_UpdateFrameInfo(void *sess, uint32_t codec_type, uint32_t dma
          * Frame is complete and bound for V4L2: free its ring-buffer slot (or
          * stash an mSecmemSession handle in block->unused on first use) so
          * reusing this dmabuf_fd allocates a fresh slot for the next frame.
+         * A CSD (0x2) is never queued, so its small slot isn't needed any more either.
          */
-        if ((flags & 0x4) == 0) {
+        if ((flags & 0x4) == 0 || (flags & 0x2)) {
             if ((vdec_handle >> 20) == 0xe2e) {
                 if (p_Secure_V2_MemFree) {
                     p_Secure_V2_MemFree(sess, vdec_handle);

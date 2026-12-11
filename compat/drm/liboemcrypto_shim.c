@@ -40,6 +40,12 @@ struct secure_block_info {
     __u64 paddr_extend;
 };
 
+/*
+ * Shared between liboemcrypto_shim and libsecmem_shim: length of the codec header (CSD)
+ * in front of a frame, in an unused part of the secure_block_info page.
+ */
+#define CSD_LEN_OFFSET 0x800
+
 typedef struct {
     int version;
     int numFds;
@@ -56,6 +62,7 @@ typedef struct {
 } shim_dest_buffer_desc_t;
 
 #define OEMCrypto_BufferType_Secure 1
+#define OEMCrypto_WholeSample 3 /* first and last subsample */
 
 static void *g_vendor_lib = NULL;
 static pthread_once_t g_once = PTHREAD_ONCE_INIT;
@@ -86,7 +93,78 @@ static void *resolve_sym(const char *name) {
     return fn;
 }
 
+/* OEMCrypto_CopyBuffer */
+typedef uint32_t (*fn_oecc93_t)(uint32_t session, const void *data_addr, uint32_t data_len,
+                                const shim_dest_buffer_desc_t *out_buffer,
+                                uint32_t subsample_flags);
+
+/*
+ * H.264/HEVC parameter sets that only come in the codec header (CSD) never reach the
+ * decoder: libmediahal_videodec expects libsecmem to put them in front of the frames, but
+ * the legacy TA can't. Keep the CSD here, where it is in the clear, and write it in front
+ * of every frame of the same decoder (secure pool).
+ */
+#define CSD_MAX_SIZE 1024
+#define CSD_SLOTS 8
+
+static pthread_mutex_t g_csd_lock = PTHREAD_MUTEX_INITIALIZER;
+static struct csd {
+    uint32_t pool;
+    uint32_t len;
+    uint8_t data[CSD_MAX_SIZE];
+} g_csd[CSD_SLOTS];
+
+/* Finds H.264/HEVC parameter sets, from the SPS or VPS up to the first other NAL unit. */
+static uint32_t find_csd(const uint8_t *d, uint32_t len, uint32_t *start) {
+    int found = 0, hevc = 0;
+    for (uint32_t i = 0; i + 3 < len; i++) {
+        if (d[i] || d[i + 1] || d[i + 2] != 1) continue;
+        uint8_t nal = d[i + 3], type = nal & 0x1f;
+        if (!found) {
+            hevc = nal == 0x40;
+            found = hevc || type == 7;
+            *start = i && !d[i - 1] ? i - 1 : i;
+        } else if (hevc ? nal != 0x42 && nal != 0x44 : type != 8 && type != 13 && type != 15) {
+            return i - *start;
+        }
+    }
+    return found ? len - *start : 0;
+}
+
+/* clear is the data to be written, or NULL if it is encrypted. */
+static void handle_csd(uint32_t session, const uint8_t *clear, uint32_t len,
+                       const struct secure_block_info *block, uint32_t *csd_len,
+                       shim_dest_buffer_desc_t *desc) {
+    uint32_t pool = block->handle >> 8;
+    struct csd *csd = &g_csd[pool % CSD_SLOTS];
+
+    if (desc->offset == 0) {
+        *csd_len = 0;
+        /* Only H.264 and HEVC frames start with a start code. */
+        if (!clear || len < 5 || clear[0] || clear[1] || clear[2] || clear[3] != 1) return;
+
+        uint32_t start, found = find_csd(clear, len, &start);
+        pthread_mutex_lock(&g_csd_lock);
+        if (found) {
+            /* On its own, or in front of a frame when the format changes. */
+            csd->pool = pool;
+            csd->len = found <= CSD_MAX_SIZE ? found : 0;
+            memcpy(csd->data, clear + start, csd->len);
+        } else if (csd->pool == pool && csd->len && desc->max_length + csd->len <= block->size) {
+            fn_oecc93_t copy_fn = (fn_oecc93_t)resolve_sym("_oecc93");
+            shim_dest_buffer_desc_t dst = *desc;
+            dst.max_length += csd->len;
+            if (copy_fn && !copy_fn(session, csd->data, csd->len, &dst, OEMCrypto_WholeSample))
+                *csd_len = csd->len;
+        }
+        pthread_mutex_unlock(&g_csd_lock);
+    }
+    desc->offset += *csd_len;
+    desc->max_length += *csd_len;
+}
+
 static const shim_dest_buffer_desc_t *prepare_dest_buffer(
+        uint32_t session, const void *clear, uint32_t len,
         const shim_dest_buffer_desc_t *in_desc,
         shim_dest_buffer_desc_t *local_desc,
         shim_native_handle_t *local_nh) {
@@ -104,9 +182,9 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
     }
 
     int dmabuf_fd = nh->data[0];
-    size_t map_len = sizeof(struct secure_block_info);
+    size_t map_len = CSD_LEN_OFFSET + sizeof(uint32_t);
     struct secure_block_info *block = (struct secure_block_info *)mmap(
-            NULL, map_len, PROT_READ, MAP_SHARED, dmabuf_fd, 0);
+            NULL, map_len, PROT_READ | PROT_WRITE, MAP_SHARED, dmabuf_fd, 0);
     if (block == MAP_FAILED) {
         ALOGE("prepare_dest_buffer: mmap(fd=%d) failed: %s", dmabuf_fd, strerror(errno));
         return in_desc;
@@ -116,7 +194,6 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
     uint32_t sec_handle = block->handle;
     uint32_t vdec_handle = block->unused;
     uint32_t paddr = block->paddr;
-    munmap(block, map_len);
 
     uint32_t target_handle = 0;
     if (ver == SECURE_HEAP_USER_TA_VERSION) {
@@ -135,6 +212,7 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
     if (target_handle == 0) {
         ALOGE("prepare_dest_buffer: fd=%d has empty secure_block_info (ver=%u, handle=0x%x, paddr=0x%x)",
               dmabuf_fd, ver, sec_handle, paddr);
+        munmap(block, map_len);
         return in_desc;
     }
 
@@ -143,6 +221,12 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
 
     *local_desc = *in_desc;
     local_desc->handle_or_addr = local_nh;
+
+    if (ver == SECURE_HEAP_USER_TA_VERSION) {
+        handle_csd(session, clear, len, block,
+                   (uint32_t *)((uint8_t *)block + CSD_LEN_OFFSET), local_desc);
+    }
+    munmap(block, map_len);
     return local_desc;
 }
 
@@ -163,7 +247,8 @@ uint32_t _oecc48(uint32_t session, const void *data_addr, uint32_t data_len,
     shim_dest_buffer_desc_t local_desc;
     shim_native_handle_t local_nh;
     const shim_dest_buffer_desc_t *wrapped_out =
-            prepare_dest_buffer(out_buffer, &local_desc, &local_nh);
+            prepare_dest_buffer(session, is_encrypted ? NULL : data_addr, data_len, out_buffer,
+                                &local_desc, &local_nh);
 
     return real_fn(session, data_addr, data_len, is_encrypted, iv, block_offset,
                    wrapped_out, pattern, subsample_flags);
@@ -186,17 +271,14 @@ uint32_t _oecc1501(uint32_t session, const void *data_addr, uint32_t data_len,
     shim_dest_buffer_desc_t local_desc;
     shim_native_handle_t local_nh;
     const shim_dest_buffer_desc_t *wrapped_out =
-            prepare_dest_buffer(out_buffer, &local_desc, &local_nh);
+            prepare_dest_buffer(session, is_encrypted ? NULL : data_addr, data_len, out_buffer,
+                                &local_desc, &local_nh);
 
     return real_fn(session, data_addr, data_len, is_encrypted, iv, block_offset,
                    wrapped_out, pattern, subsample_flags);
 }
 
 /* OEMCrypto_CopyBuffer */
-typedef uint32_t (*fn_oecc93_t)(uint32_t session, const void *data_addr, uint32_t data_len,
-                                const shim_dest_buffer_desc_t *out_buffer,
-                                uint32_t subsample_flags);
-
 uint32_t _oecc93(uint32_t session, const void *data_addr, uint32_t data_len,
                  const shim_dest_buffer_desc_t *out_buffer, uint32_t subsample_flags) {
     static fn_oecc93_t real_fn = NULL;
@@ -206,7 +288,7 @@ uint32_t _oecc93(uint32_t session, const void *data_addr, uint32_t data_len,
     shim_dest_buffer_desc_t local_desc;
     shim_native_handle_t local_nh;
     const shim_dest_buffer_desc_t *wrapped_out =
-            prepare_dest_buffer(out_buffer, &local_desc, &local_nh);
+            prepare_dest_buffer(session, data_addr, data_len, out_buffer, &local_desc, &local_nh);
 
     return real_fn(session, data_addr, data_len, wrapped_out, subsample_flags);
 }
