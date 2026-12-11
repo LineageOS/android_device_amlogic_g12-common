@@ -199,6 +199,15 @@ static uint32_t secmem_invoke_parse(void *sess, uint32_t parse_type,
     return res;
 }
 
+/*
+ * Whether the session holds its TVP reference through resman. The kernel drops that one
+ * when the session is destroyed, even if the decoder is closed before it gets to
+ * Secure_V2_InitSecurePool(), in which case Secure_V2_DestroySecurePool() isn't called.
+ */
+static int secmem_tvp_uses_resman(const uint32_t *ctx) {
+    return ctx[0x48 / 4] >= 2 && (int32_t)ctx[0x58 / 4] >= 0 && p_secmem_resman_acquire;
+}
+
 uint32_t Secure_V2_EnableTVPMemory(void *sess, uint32_t tvp_set) {
     pthread_once(&g_syms_once, resolve_secmem_syms);
     if (!sess) return 1;
@@ -209,10 +218,10 @@ uint32_t Secure_V2_EnableTVPMemory(void *sess, uint32_t tvp_set) {
     int32_t resman_id = (int32_t)ctx[0x58 / 4];
     int rc = 0;
 
-    if (p_tvp_mm_enable) {
-        rc = p_tvp_mm_enable((int)actual_set);
-    } else if (tvp_mode >= 2 && resman_id >= 0 && p_secmem_resman_acquire) {
+    if (secmem_tvp_uses_resman(ctx)) {
         rc = p_secmem_resman_acquire(resman_id, (int)actual_set, 3);
+    } else if (p_tvp_mm_enable) {
+        rc = p_tvp_mm_enable((int)actual_set);
     }
 
     ctx[0x4c / 4] = actual_set;
@@ -291,7 +300,8 @@ uint32_t Secure_V2_DestroySecurePool(void *sess) {
         ret = p_Secure_V2_Close(sess, &out);
     }
     uint32_t *ctx = (uint32_t *)sess;
-    if (p_tvp_mm_enable && p_tvp_mm_disable && ctx[0x4c / 4] != 0) {
+    if (!secmem_tvp_uses_resman(ctx) && p_tvp_mm_enable && p_tvp_mm_disable &&
+        ctx[0x4c / 4] != 0) {
         p_tvp_mm_disable(0);
         ctx[0x4c / 4] = 0;
     }
