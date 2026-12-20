@@ -217,6 +217,3 @@ vendor/etc/init/android.hardware.usb-service.rc
 vendor/etc/init/android.hardware.usb.gadget-service.rc
 vendor/etc/vintf/manifest/android.hardware.usb-service.xml
 vendor/etc/vintf/manifest/android.hardware.usb.gadget-service.xml
-
-## Widevine DRM
-vendor/apex/com.google.android.widevine.nonupdatable.apex
