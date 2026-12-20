@@ -1,0 +1,7 @@
+## All blobs from this list, unless pinned and noted as otherwise,
+## are from onn/jarvis/SNA:14/URO4.260304.092/16202347:user/release-keys.
+
+## Gatekeeper
+vendor/bin/hw/android.hardware.gatekeeper-service.amlogic
+vendor/etc/init/android.hardware.gatekeeper-service.amlogic.rc
+vendor/etc/vintf/manifest/android.hardware.gatekeeper-service.amlogic.xml
