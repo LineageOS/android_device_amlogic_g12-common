@@ -20,6 +20,7 @@ from extract_utils.main import (
 
 namespace_imports = [
     'device/amlogic/g12-common',
+    'hardware/amlogic',
 ]
 
 blob_fixups: blob_fixups_user_type = {

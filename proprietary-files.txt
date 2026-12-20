@@ -176,8 +176,5 @@ vendor/lib/vendor.amlogic.hardware.systemcontrol@1.0.so
 vendor/lib/vendor.amlogic.hardware.systemcontrol@1.1.so
 vendor/lib/vendor.amlogic.hardware.tvserver@1.0.so
 
-## TEE
-vendor/lib/libteec.so
-
 ## Widevine DRM
 vendor/apex/com.google.android.widevine.nonupdatable.apex
