@@ -131,6 +131,18 @@ static uint32_t find_csd(const uint8_t *d, uint32_t len, uint32_t *start) {
     return found ? len - *start : 0;
 }
 
+/*
+ * Whether d only has H.264 PPS NAL units and belongs to an H.264 CSD. Checking the stored
+ * CSD matters, as e.g. an HEVC IDR slice looks like an H.264 PPS.
+ */
+static int is_h264_pps(const struct csd *csd, const uint8_t *d, uint32_t len) {
+    if (csd->len < 5 || (csd->data[csd->data[2] == 1 ? 3 : 4] & 0x1f) != 7) return 0;
+    for (uint32_t i = 0; i + 3 < len; i++) {
+        if (!d[i] && !d[i + 1] && d[i + 2] == 1 && (d[i + 3] & 0x1f) != 8) return 0;
+    }
+    return 1;
+}
+
 /* clear is the data to be written, or NULL if it is encrypted. */
 static void handle_csd(uint32_t session, const uint8_t *clear, uint32_t len,
                        const struct secure_block_info *block, uint32_t *csd_len,
@@ -150,6 +162,14 @@ static void handle_csd(uint32_t session, const uint8_t *clear, uint32_t len,
             csd->pool = pool;
             csd->len = found <= CSD_MAX_SIZE ? found : 0;
             memcpy(csd->data, clear + start, csd->len);
+        } else if (csd->pool == pool && is_h264_pps(csd, clear, len)) {
+            /* MediaCodec sends csd-0 (SPS) and csd-1 (PPS) on their own: keep both. */
+            if (csd->len < len || memcmp(csd->data + csd->len - len, clear, len)) {
+                if (len <= CSD_MAX_SIZE - csd->len) {
+                    memcpy(csd->data + csd->len, clear, len);
+                    csd->len += len;
+                }
+            }
         } else if (csd->pool == pool && csd->len && desc->max_length + csd->len <= block->size) {
             fn_oecc93_t copy_fn = (fn_oecc93_t)resolve_sym("_oecc93");
             shim_dest_buffer_desc_t dst = *desc;
