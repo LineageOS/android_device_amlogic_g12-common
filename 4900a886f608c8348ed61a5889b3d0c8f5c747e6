@@ -16,6 +16,23 @@
       "message": "@laurent30.muscat@gmail.com please leave Verified+1 vote to indicate it works",
       "revId": "4900a886f608c8348ed61a5889b3d0c8f5c747e6",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "af044d10_03bf1c6b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39147
+      },
+      "writtenOn": "2026-12-24T17:12:57Z",
+      "side": 1,
+      "message": "Tested on lineage-24.0-20261222 (nicepool): Disney+ ads now show a picture, content plays normally afterwards.",
+      "revId": "4900a886f608c8348ed61a5889b3d0c8f5c747e6",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
