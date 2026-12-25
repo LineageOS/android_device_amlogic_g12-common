@@ -207,13 +207,5 @@ vendor/etc/init/thermal.rc
 vendor/etc/vintf/manifest/thermal.xml
 vendor/etc/thermal_info_config.json
 
-## USB
-vendor/bin/hw/android.hardware.usb-service.droidlogic
-vendor/bin/hw/android.hardware.usb.gadget-service.droidlogic
-vendor/etc/init/android.hardware.usb-service.rc
-vendor/etc/init/android.hardware.usb.gadget-service.rc
-vendor/etc/vintf/manifest/android.hardware.usb-service.xml
-vendor/etc/vintf/manifest/android.hardware.usb.gadget-service.xml
-
 ## Widevine DRM
 vendor/apex/com.google.android.widevine.nonupdatable.apex
