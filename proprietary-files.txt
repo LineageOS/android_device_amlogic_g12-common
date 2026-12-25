@@ -94,15 +94,6 @@ vendor/lib/arm.graphics-V4-ndk.so
 vendor/lib/arm.graphics-V5-ndk.so
 vendor/lib/libamgralloc_ext.so
 
-## HDMI CEC
-vendor/bin/hw/android.hardware.tv.hdmi.cec-service.droidlogic
-vendor/bin/hw/android.hardware.tv.hdmi.connection-service.droidlogic
-vendor/etc/init/android.hardware.tv.hdmi.cec-service.droidlogic.rc
-vendor/etc/init/android.hardware.tv.hdmi.connection-service.droidlogic.rc
-vendor/etc/vintf/manifest/android.hardware.tv.hdmi.cec-service.droidlogic.xml
-vendor/etc/vintf/manifest/android.hardware.tv.hdmi.connection-service.droidlogic.xml
-vendor/lib/libhdmi_cec.so
-
 ## Init-files
 vendor/etc/init/bluetooth.rc
 vendor/etc/init/irblaster1.rc
