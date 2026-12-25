@@ -149,12 +149,6 @@ vendor/lib/libvendor_c2common.so
 vendor/lib/libvendor_c2componentstore.so
 vendor/lib/libvp_hevc_codec_new.so
 
-# Memtrack
-vendor/bin/hw/android.hardware.memtrack-service.droidlogic
-vendor/etc/init/memtrack-amlogic.rc
-vendor/etc/vintf/manifest/memtrack-amlogic.xml
-vendor/lib/libmemtrack-amlogic.so
-
 ## Remote Config
 vendor/bin/remotecfg
 vendor/etc/remote.txt
