@@ -188,12 +188,6 @@ vendor/lib/vendor.amlogic.hardware.tvserver@1.0.so
 ## TEE
 vendor/lib/libteec.so
 
-## Thermal
-vendor/bin/hw/android.hardware.thermal-service.droidlogic
-vendor/etc/init/thermal.rc
-vendor/etc/vintf/manifest/thermal.xml
-vendor/etc/thermal_info_config.json
-
 ## USB
 vendor/bin/hw/android.hardware.usb-service.droidlogic
 vendor/bin/hw/android.hardware.usb.gadget-service.droidlogic
