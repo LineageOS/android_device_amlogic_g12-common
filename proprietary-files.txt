@@ -64,11 +64,6 @@ vendor/lib/libvideotunnel.so
 vendor/lib/vendor.amlogic.display.meson_display_ipc@1.0.so
 vendor/lib/vendor.amlogic.hardware.errormonitor@1.0.so
 
-## Dumpstate
-vendor/bin/hw/android.hardware.dumpstate-service.droidlogic
-vendor/etc/init/dumpstate-default.droidlogic.rc
-vendor/etc/vintf/manifest/dumpstate-default.droidlogic.xml
-
 ## Fastboot
 recovery/system/bin/hw/android.hardware.fastboot-service.amlogic_recovery
 recovery/system/etc/init/android.hardware.fastboot-service.amlogic_recovery.rc
