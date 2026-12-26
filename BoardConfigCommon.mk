@@ -12,7 +12,7 @@ TARGET_CPU_VARIANT_RUNTIME := cortex-a53
 TARGET_BOARD_FASTBOOT_INFO_FILE ?= $(COMMON_PATH)/fastboot-info.txt
 
 ## Kernel
-BOARD_KERNEL_CMDLINE := androidboot.dynamic_partitions=true
+BOARD_KERNEL_CMDLINE := androidboot.dynamic_partitions=true usbcore.autosuspend=-1
 ifeq ($(TARGET_BOOTDEVICE),usb)
   BOARD_KERNEL_CMDLINE += androidboot.boot_devices=ff500000.dwc3
 else ifeq ($(TARGET_BOOTDEVICE),sdcard)
