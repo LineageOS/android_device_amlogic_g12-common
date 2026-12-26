@@ -68,6 +68,10 @@ GMS_MAKEFILE ?= gms_gtv.mk
 PRODUCT_IS_GTV_ALWAYSON ?= true
 endif
 
+## FW
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/fw/rtl8153b-2.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/rtl_nic/rtl8153b-2.fw
+
 ## Graphics
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml \
