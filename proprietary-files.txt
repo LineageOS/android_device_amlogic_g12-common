@@ -14,10 +14,6 @@ vendor/lib/libAmlAudioOutPort.so
 vendor/lib/libamaudioutils.so
 vendor/lib/libamaudioutils_boot.so
 vendor/lib/libamladecs.so
-vendor/lib/libamlaudiohal.7.0.so
-vendor/lib/libamlaudiohal@7.0.so
-vendor/lib/libamlaudiohal_deathhandler@7.0.so
-vendor/lib/libamlmediautils@7.0.so
 vendor/lib/libamlparser.so
 vendor/lib/libamlresampler.so
 vendor/lib/libamlspeed.so
