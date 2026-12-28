@@ -45,6 +45,8 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib/libscreencontrolservice.so'
     ): blob_fixup()
         .add_needed('libui_shim.so'),
+    'vendor/lib/libcodec2_aml_video_decoder.so': blob_fixup()
+        .replace_needed('libchrome.so', 'libchrome-v36.so'),
     'vendor/lib/libvp_hevc_codec_new.so': blob_fixup()
         .binary_regex_replace(
             b'\x11\x50\xa0\xe3\x1c\x51\x80\xe5',
