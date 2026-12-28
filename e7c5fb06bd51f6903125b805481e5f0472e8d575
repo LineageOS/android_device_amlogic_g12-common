@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f06c3ed7_eb81564f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-12-28T17:52:08Z",
+      "side": 1,
+      "message": "This is particularly relevant to help skipping https://review.lineageos.org/q/Id21e69312e5b10236d442fddc0549f60b1e31a15.",
+      "revId": "e7c5fb06bd51f6903125b805481e5f0472e8d575",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
