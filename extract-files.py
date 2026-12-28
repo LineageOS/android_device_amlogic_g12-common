@@ -40,6 +40,8 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib/libamlaudiohal@7.0.so': blob_fixup()
         .replace_needed('android.media.audio.common.types-V2-cpp.so', 'android.media.audio.common.types-V6-cpp.so')
         .remove_needed('libaudiofoundation.so'),
+    'vendor/lib/libcodec2_aml_video_decoder.so': blob_fixup()
+        .replace_needed('libchrome.so', 'libchrome-v36.so'),
     (
         'vendor/lib/hw/camera.amlogic.so',
         'vendor/lib/hw/hwcomposer.amlogic.so',
