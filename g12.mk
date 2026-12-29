@@ -124,10 +124,6 @@ PRODUCT_SOONG_NAMESPACES += \
 ## VINTF
 DEVICE_MANIFEST_FILE := $(LOCAL_PATH)/vintf/manifest.xml
 
-ifneq ($(BOARD_HAVE_BLUETOOTH),false)
-DEVICE_MANIFEST_FILE += $(LOCAL_PATH)/vintf/manifest_bt.xml
-endif
-
 ## Inherit from the main common tree product makefile
 $(call inherit-product, device/amlogic/common/amlogic.mk)
 
