@@ -76,6 +76,12 @@
     },
     {
       "PowerHint": "LAUNCH",
+      "Node": "CPUScalingGovernor",
+      "Duration": 5000,
+      "Value": "performance"
+    },
+    {
+      "PowerHint": "LAUNCH",
       "Node": "TATopAppUclampMin",
       "Duration": 5000,
       "Value": "100"

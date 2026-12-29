@@ -114,6 +114,10 @@ vendor.media.audio.syncshow=1
 vendor.media.support.mvc=true
 vendor.tv.dtv.tf.disable=false
 
+## Power
+vendor.powerhal.disp.idle_support=false
+vendor.powerhal.interaction.min=3000
+
 ## Screen Control
 ro.vendor.screencontrol.maxbufsize=104857600
 
