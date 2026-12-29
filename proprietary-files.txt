@@ -96,9 +96,6 @@ vendor/bin/modules_load
 vendor/etc/init/modules_load.rc
 
 ## Media
-vendor/etc/seccomp_policy/mediacodec.policy
-vendor/etc/seccomp_policy/mediaextractor.policy
-vendor/etc/seccomp_policy/mediaswcodec.policy
 vendor/lib/lib_avc_vpcodec.so
 vendor/lib/libamffmpeg.vendor.so
 vendor/lib/libamffmpegcodec.so
