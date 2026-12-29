@@ -96,14 +96,9 @@ vendor/bin/modules_load
 vendor/etc/init/modules_load.rc
 
 ## Media
-vendor/bin/hw/android.hardware.media.c2@1.2-service
-vendor/etc/init/android.hardware.media.c2@1.2-service.rc
-vendor/etc/seccomp_policy/android.hardware.amlogic.media.c2@1.2-extended-seccomp-policy
-vendor/etc/seccomp_policy/android.hardware.amlogic.media.c2@1.2-seccomp-policy
 vendor/etc/seccomp_policy/mediacodec.policy
 vendor/etc/seccomp_policy/mediaextractor.policy
 vendor/etc/seccomp_policy/mediaswcodec.policy
-vendor/etc/vintf/manifest/android.hardware.media.c2@1.2-service.xml
 vendor/lib/lib_avc_vpcodec.so
 vendor/lib/libamffmpeg.vendor.so
 vendor/lib/libamffmpegcodec.so
