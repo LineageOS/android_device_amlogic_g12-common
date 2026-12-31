@@ -6,6 +6,9 @@
  * DT_NEEDED so dlsym() intercepts only _oecc48, _oecc1501, and _oecc93 while
  * all other symbols resolve directly from liboemcrypto_vendor.so (preserving
  * exact symbol presence/absence for both pre-v16 and v16+ libraries).
+ *
+ * With OEMCRYPTO_V16, _oecc105 is intercepted too. libwvhidl.so uses that one
+ * if it exists, so it must not be exported in front of a pre-v16 library.
  */
 
 #define LOG_TAG "oemcrypto_shim"
@@ -147,7 +150,8 @@ static int is_h264_pps(const struct csd *csd, const uint8_t *d, uint32_t len) {
 static void handle_csd(uint32_t session, const uint8_t *clear, uint32_t len,
                        const struct secure_block_info *block, uint32_t *csd_len,
                        shim_dest_buffer_desc_t *desc) {
-    uint32_t pool = block->handle >> 8;
+    /* With v16 the kernel renews handles, so use the thread ID it looks up the pool with. */
+    uint32_t pool = g_translate_fd ? block->handle >> 8 : block->id_low;
     struct csd *csd = &g_csd[pool % CSD_SLOTS];
 
     if (desc->offset == 0) {
@@ -188,7 +192,8 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
         const shim_dest_buffer_desc_t *in_desc,
         shim_dest_buffer_desc_t *local_desc,
         shim_native_handle_t *local_nh) {
-    if (!g_translate_fd || !in_desc || in_desc->type != OEMCrypto_BufferType_Secure ||
+    pthread_once(&g_once, init_vendor_lib);
+    if (!in_desc || in_desc->type != OEMCrypto_BufferType_Secure ||
         !in_desc->handle_or_addr) {
         return in_desc;
     }
@@ -214,6 +219,20 @@ static const shim_dest_buffer_desc_t *prepare_dest_buffer(
     uint32_t sec_handle = block->handle;
     uint32_t vdec_handle = block->unused;
     uint32_t paddr = block->paddr;
+
+    /*
+     * v16 maps the fd again to get the address, on every call. Mapping it here before that
+     * only restores the handle that the kernel replaced with the previous address.
+     */
+    if (!g_translate_fd) {
+        *local_desc = *in_desc;
+        if (ver == SECURE_HEAP_USER_TA_VERSION) {
+            handle_csd(session, clear, len, block,
+                       (uint32_t *)((uint8_t *)block + CSD_LEN_OFFSET), local_desc);
+        }
+        munmap(block, map_len);
+        return local_desc;
+    }
 
     uint32_t target_handle = 0;
     if (ver == SECURE_HEAP_USER_TA_VERSION) {
@@ -312,3 +331,60 @@ uint32_t _oecc93(uint32_t session, const void *data_addr, uint32_t data_len,
 
     return real_fn(session, data_addr, data_len, wrapped_out, subsample_flags);
 }
+
+#ifdef OEMCRYPTO_V16
+/* 32-bit OEMCrypto_SubSampleDescription */
+typedef struct {
+    uint32_t num_bytes_clear;
+    uint32_t num_bytes_encrypted;
+    uint8_t subsample_flags;
+    uint32_t block_offset;
+} shim_subsample_desc_t;
+
+/* 32-bit OEMCrypto_SampleDescription */
+typedef struct {
+    const uint8_t *input_data;
+    uint32_t input_data_length;
+    shim_dest_buffer_desc_t output;
+    uint8_t iv[16];
+    const shim_subsample_desc_t *subsamples;
+    uint32_t subsamples_length;
+} shim_sample_desc_t;
+
+_Static_assert(sizeof(shim_subsample_desc_t) == 0x10, "Wrong subsample size");
+_Static_assert(sizeof(shim_sample_desc_t) == 0x30, "Wrong sample size");
+
+/* OEMCrypto_DecryptCENC (v16) */
+typedef uint32_t (*fn_oecc105_t)(uint32_t session, const shim_sample_desc_t *samples,
+                                 uint32_t samples_length, const void *pattern);
+
+uint32_t _oecc105(uint32_t session, const shim_sample_desc_t *samples, uint32_t samples_length,
+                  const void *pattern) {
+    static fn_oecc105_t real_fn = NULL;
+    if (!real_fn) real_fn = (fn_oecc105_t)resolve_sym("_oecc105");
+    if (!real_fn) return 28;
+    if (!samples || !samples_length) return real_fn(session, samples, samples_length, pattern);
+
+    shim_sample_desc_t *local = calloc(samples_length, sizeof(*local));
+    if (!local) return 28;
+
+    for (uint32_t i = 0; i < samples_length; i++) {
+        const shim_sample_desc_t *in = &samples[i];
+        shim_dest_buffer_desc_t local_desc;
+        shim_native_handle_t local_nh;
+
+        /* The NAL unit header is in the clear part in front of the encrypted one. */
+        uint32_t clear_len = in->subsamples && in->subsamples_length
+                                     ? in->subsamples[0].num_bytes_clear : 0;
+        if (clear_len > in->input_data_length) clear_len = in->input_data_length;
+
+        local[i] = *in;
+        local[i].output = *prepare_dest_buffer(session, clear_len ? in->input_data : NULL,
+                                               clear_len, &in->output, &local_desc, &local_nh);
+    }
+
+    uint32_t ret = real_fn(session, local, samples_length, pattern);
+    free(local);
+    return ret;
+}
+#endif /* OEMCRYPTO_V16 */
