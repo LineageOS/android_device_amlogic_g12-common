@@ -31,6 +31,10 @@ cc_library_shared {
     vendor: true,
     compile_multilib: "32",
     srcs: ["liboemcrypto_shim.c"],
+    cflags: select(soong_config_variable("amlogic_drm_shim", "oemcrypto_v16"), {
+        true: ["-DOEMCRYPTO_V16"],
+        default: [],
+    }),
     ldflags: ["-Wl,--no-as-needed"],
     shared_libs: [
         "libdl",
