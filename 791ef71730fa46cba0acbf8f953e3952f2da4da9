@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e30c1b97_057f9d8c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-12-31T15:24:54Z",
+      "side": 1,
+      "message": "This is correct, plus devkits are not licensed thus we can never commonize nicepool\u0027s libs.",
+      "revId": "791ef71730fa46cba0acbf8f953e3952f2da4da9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
