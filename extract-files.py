@@ -45,6 +45,15 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib/libscreencontrolservice.so'
     ): blob_fixup()
         .add_needed('libui_shim.so'),
+    'vendor/lib/libvp_hevc_codec_new.so': blob_fixup()
+        .binary_regex_replace(
+            b'\x11\x50\xa0\xe3\x1c\x51\x80\xe5',
+            b'\x16\x50\xa0\xe3\x1c\x51\x80\xe5',
+        )
+        .binary_regex_replace(
+            b'\x11\x30\xa0\xe3\x00\x00\x50\xe3\x1c\x31\x84\xe5',
+            b'\x16\x30\xa0\xe3\x00\x00\x50\xe3\x1c\x31\x84\xe5',
+        ),
 }  # fmt: skip
 
 module = ExtractUtilsModule(
